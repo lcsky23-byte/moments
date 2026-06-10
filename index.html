@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>我的私密记录</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="私密记录">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#222222">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #ededed;
+  --card-bg: #fff;
+  --text: #1a1a1a;
+  --text-secondary: #888;
+  --link: #576b95;
+  --border: #e5e5e5;
+  --header-bg: #222;
+  --header-text: #fff;
+  --accent: #07c160;
+  --radius: 4px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100dvh;
+}
+
+/* Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--header-bg);
+  color: var(--header-text);
+  padding: 0 16px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.header-btn {
+  position: absolute;
+  font-size: 20px;
+  cursor: pointer;
+  opacity: 0.85;
+  background: none;
+  border: none;
+  color: #fff;
+  padding: 4px 8px;
+  line-height: 1;
+}
+.header-left { left: 12px; }
+.header-right { right: 12px; }
+.header-btn:hover { opacity: 1; }
+
+/* Feed */
+.feed {
+  max-width: 600px;
+  margin: 0 auto;
+  padding-bottom: 80px;
+}
+
+/* Post card */
+.post {
+  background: var(--card-bg);
+  padding: 16px;
+  margin-top: 10px;
+}
+.post:first-child { margin-top: 0; }
+
+.post-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.post-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  background: #ddd;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #999;
+}
+.post-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.post-meta {
+  flex: 1;
+  min-width: 0;
+}
+.post-author {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--link);
+  margin-bottom: 2px;
+}
+.post-text {
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.6;
+  word-break: break-word;
+  white-space: pre-wrap;
+  margin-top: 4px;
+}
+
+/* Image grid */
+.post-images {
+  margin-top: 10px;
+  display: grid;
+  gap: 4px;
+}
+.post-images.cols-1 { grid-template-columns: 1fr; max-width: 240px; }
+.post-images.cols-2 { grid-template-columns: 1fr 1fr; max-width: 320px; }
+.post-images.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.post-images img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.post-images img:hover { opacity: 0.85; }
+
+/* Timestamp & actions */
+.post-footer {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.post-time {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.post-delete {
+  font-size: 12px;
+  color: #ccc;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: color 0.2s;
+}
+.post-delete:hover { color: #e74c3c; }
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+  color: #ccc;
+}
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; }
+
+/* FAB */
+.fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.fab:hover { transform: scale(1.05); box-shadow: 0 6px 16px rgba(0,0,0,0.25); }
+.fab:active { transform: scale(0.95); }
+
+/* Settings menu */
+.settings-menu {
+  position: fixed;
+  top: 52px;
+  right: 12px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  z-index: 250;
+  overflow: hidden;
+  min-width: 150px;
+}
+.settings-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+  text-align: left;
+  border-bottom: 1px solid #f0f0f0;
+}
+.settings-menu button:last-child { border-bottom: none; }
+.settings-menu button:hover { background: #f5f5f5; }
+#importInput { display: none; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.8);
+  color: #fff;
+  padding: 10px 24px;
+  border-radius: 20px;
+  font-size: 14px;
+  z-index: 400;
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2s forwards;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* Modal overlay */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.2s;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  background: #fff;
+  width: 100%;
+  max-width: 600px;
+  border-radius: 12px 12px 0 0;
+  padding: 20px 16px 32px;
+  animation: slideUp 0.25s ease;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.modal-title { font-size: 16px; font-weight: 600; }
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 28px;
+  color: #999;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 4px;
+}
+.modal-close:hover { color: #333; }
+
+/* Textarea */
+.textarea-wrap {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.textarea-wrap textarea {
+  width: 100%;
+  min-height: 120px;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  font-family: inherit;
+  resize: none;
+  color: var(--text);
+  line-height: 1.6;
+}
+.textarea-wrap textarea::placeholder { color: #ccc; }
+
+/* Image upload area */
+.upload-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: 1px dashed #ccc;
+  border-radius: var(--radius);
+  color: #888;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.upload-label:hover { border-color: var(--accent); color: var(--accent); }
+.upload-input { display: none; }
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 12px;
+}
+.preview-item {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.preview-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.preview-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* Submit */
+.modal-submit {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.modal-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.modal-submit:not(:disabled):hover { opacity: 0.9; }
+
+/* Image lightbox */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.95);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.lightbox img {
+  max-width: 95vw;
+  max-height: 95vh;
+  object-fit: contain;
+}
+
+/* Desktop */
+@media (min-width: 601px) {
+  .feed { padding-top: 20px; }
+  .modal {
+    border-radius: 12px;
+    margin-bottom: 40px;
+  }
+  .settings-menu { right: calc(50% - 276px); }
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <button class="header-btn header-left" id="settingsBtn" title="设置">⚙</button>
+  我的私密记录
+</div>
+
+<div class="feed" id="feed"></div>
+
+<!-- Settings menu -->
+<div class="settings-menu" id="settingsMenu" style="display:none;">
+  <button id="exportBtn">📤 导出数据</button>
+  <button id="importBtn">📥 导入数据</button>
+</div>
+<input type="file" class="upload-input" id="importInput" accept=".json">
+
+<button class="fab" id="fab" title="写日记">+</button>
+
+<div class="modal-overlay" id="modalOverlay" style="display:none;">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">写日记</span>
+      <button class="modal-close" id="modalClose">&times;</button>
+    </div>
+    <div class="textarea-wrap">
+      <textarea id="diaryText" placeholder="记录今天的想法..." maxlength="2000"></textarea>
+    </div>
+    <label class="upload-label" for="imageUpload">
+      📷 添加图片
+    </label>
+    <input type="file" class="upload-input" id="imageUpload" accept="image/*" multiple>
+    <div class="preview-grid" id="previewGrid"></div>
+    <button class="modal-submit" id="submitBtn" disabled>发布</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'private_moments';
+const MAX_IMAGES = 9;
+
+// State
+let entries = [];
+
+// Load from localStorage
+try {
+  entries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+} catch(e) { entries = []; }
+
+// DOM refs
+const feedEl = document.getElementById('feed');
+const fab = document.getElementById('fab');
+const modalOverlay = document.getElementById('modalOverlay');
+const modalClose = document.getElementById('modalClose');
+const diaryText = document.getElementById('diaryText');
+const imageUpload = document.getElementById('imageUpload');
+const previewGrid = document.getElementById('previewGrid');
+const submitBtn = document.getElementById('submitBtn');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsMenu = document.getElementById('settingsMenu');
+
+// Save
+function saveEntries() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+// Toast notification
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// Export
+function exportData() {
+  const data = JSON.stringify(entries, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  a.download = `moments-backup-${dateStr}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('导出成功');
+  settingsMenu.style.display = 'none';
+}
+
+// Import
+function importData(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error('格式错误');
+      // Validate structure
+      for (const item of data) {
+        if (typeof item.text !== 'string' || typeof item.timestamp !== 'number') {
+          throw new Error('数据格式不正确');
+        }
+      }
+      // Merge: add imported entries that don't already exist (by timestamp+text)
+      const existingKeys = new Set(entries.map(e => e.timestamp + '|' + e.text));
+      const newEntries = data.filter(d => !existingKeys.has(d.timestamp + '|' + d.text));
+      entries.push(...newEntries);
+      saveEntries();
+      renderFeed();
+      showToast(`成功导入 ${newEntries.length} 条记录`);
+    } catch(err) {
+      showToast('导入失败：' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  settingsMenu.style.display = 'none';
+}
+
+// Settings menu toggle
+settingsBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  settingsMenu.style.display = settingsMenu.style.display === 'none' ? 'block' : 'none';
+});
+
+document.addEventListener('click', () => {
+  settingsMenu.style.display = 'none';
+});
+
+document.getElementById('exportBtn').addEventListener('click', exportData);
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importInput').click();
+});
+document.getElementById('importInput').addEventListener('change', (e) => {
+  if (e.target.files[0]) importData(e.target.files[0]);
+  e.target.value = '';
+});
+
+// Format time
+function formatTime(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  const that = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (today === that) return `今天 ${time}`;
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yday = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}`;
+  if (yday === that) return `昨天 ${time}`;
+  return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${time}`;
+}
+
+// Render feed
+function renderFeed() {
+  if (entries.length === 0) {
+    feedEl.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">📝</div>
+        <p>还没有记录，写点什么吧</p>
+      </div>
+    `;
+    return;
+  }
+
+  feedEl.innerHTML = entries.map((entry, idx) => {
+    const imgCount = (entry.images || []).length;
+    const colsClass = imgCount === 1 ? 'cols-1' : imgCount === 2 || imgCount === 4 ? 'cols-2' : 'cols-3';
+
+    let imagesHtml = '';
+    if (imgCount > 0) {
+      imagesHtml = `
+        <div class="post-images ${colsClass}">
+          ${entry.images.map((img, i) => `<img src="${img}" alt="" data-entry="${idx}" data-img="${i}" class="post-img">`).join('')}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="post">
+        <div class="post-header">
+          <div class="post-avatar">📔</div>
+          <div class="post-meta">
+            <div class="post-author">我的日记</div>
+            <div class="post-text">${escapeHtml(entry.text)}</div>
+          </div>
+        </div>
+        ${imagesHtml}
+        <div class="post-footer">
+          <span class="post-time">${formatTime(entry.timestamp)}</span>
+          <button class="post-delete" data-idx="${idx}">删除</button>
+        </div>
+      </div>
+    `;
+  }).reverse().join('');
+
+  // Bind image click → lightbox
+  feedEl.querySelectorAll('.post-img').forEach(el => {
+    el.addEventListener('click', () => showLightbox(el.src));
+  });
+
+  // Bind delete
+  feedEl.querySelectorAll('.post-delete').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.idx);
+      if (confirm('确定删除这条记录吗？')) {
+        const realIdx = entries.length - 1 - idx;
+        entries.splice(realIdx, 1);
+        saveEntries();
+        renderFeed();
+      }
+    });
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// Lightbox
+function showLightbox(src) {
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = `<img src="${src}" alt="">`;
+  lb.addEventListener('click', () => lb.remove());
+  document.body.appendChild(lb);
+}
+
+// Modal
+function openModal() {
+  diaryText.value = '';
+  pendingImages = [];
+  renderPreview();
+  modalOverlay.style.display = 'flex';
+  diaryText.focus();
+  updateSubmitBtn();
+}
+
+function closeModal() {
+  modalOverlay.style.display = 'none';
+  pendingImages = [];
+  imageUpload.value = '';
+}
+
+let pendingImages = [];
+
+// Image handling
+imageUpload.addEventListener('change', () => {
+  const files = Array.from(imageUpload.files || []);
+  const remaining = MAX_IMAGES - pendingImages.length;
+  const toAdd = files.slice(0, remaining);
+
+  Promise.all(toAdd.map(file => {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({ id: Date.now() + Math.random(), dataUrl: reader.result });
+      reader.readAsDataURL(file);
+    });
+  })).then(results => {
+    pendingImages.push(...results);
+    imageUpload.value = '';
+    renderPreview();
+    updateSubmitBtn();
+  });
+});
+
+function removeImage(id) {
+  pendingImages = pendingImages.filter(img => img.id !== id);
+  renderPreview();
+  updateSubmitBtn();
+}
+
+function renderPreview() {
+  previewGrid.innerHTML = pendingImages.map(img => `
+    <div class="preview-item">
+      <img src="${img.dataUrl}" alt="">
+      <button class="preview-remove" data-id="${img.id}">&times;</button>
+    </div>
+  `).join('');
+
+  previewGrid.querySelectorAll('.preview-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = parseFloat(btn.dataset.id);
+      removeImage(id);
+    });
+  });
+}
+
+function updateSubmitBtn() {
+  const hasContent = diaryText.value.trim().length > 0 || pendingImages.length > 0;
+  submitBtn.disabled = !hasContent;
+}
+
+diaryText.addEventListener('input', updateSubmitBtn);
+
+// Submit
+submitBtn.addEventListener('click', () => {
+  const text = diaryText.value.trim();
+  if (!text && pendingImages.length === 0) return;
+
+  entries.push({
+    text: text,
+    images: pendingImages.map(i => i.dataUrl),
+    timestamp: Date.now(),
+  });
+
+  saveEntries();
+  renderFeed();
+  closeModal();
+});
+
+// Events
+fab.addEventListener('click', openModal);
+modalClose.addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
+
+// Keyboard
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && modalOverlay.style.display !== 'none') {
+    closeModal();
+  }
+});
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// Initial render
+renderFeed();
+</script>
+
+</body>
+</html>
